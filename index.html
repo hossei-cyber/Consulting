@@ -20,6 +20,9 @@
             </div>
         </div>
         <nav class="nav-links">
+            <button onclick="showView('view-overview')" id="nav-overview">
+                <span class="nav-dot"></span> Center Overview
+            </button>
             <button onclick="showView('view-attendance')" id="nav-attendance" class="active">
                 <span class="nav-dot"></span> Attendance
             </button>
@@ -46,7 +49,7 @@
 
     <main class="content">
 
-        <!-- ATTENDANCE -->
+
         <section id="view-attendance" class="view active">
             <header class="view-header">
                 <div>
@@ -130,7 +133,7 @@
             </div>
         </section>
 
-        <!-- SCHEDULE -->
+
         <section id="view-schedule" class="view">
             <header class="view-header">
                 <div>
@@ -177,7 +180,7 @@
             </div>
         </section>
 
-        <!-- ONBOARDING -->
+
         <section id="view-onboarding" class="view">
             <header class="view-header">
                 <div>
@@ -194,8 +197,12 @@
                         <input type="text" name="full_name" required placeholder="Jane Doe">
                     </div>
                     <div class="field">
-                        <label>Email</label>
-                        <input type="email" name="email" required placeholder="jane@example.com">
+                        <label>Email <span style="color: var(--ink-muted); font-size: 12px;">(optional)</span></label>
+                        <input type="email" name="email" placeholder="jane@example.com">
+                    </div>
+                    <div class="field">
+                        <label>Phone Number <span style="color: var(--error); font-weight: 600;">*</span></label>
+                        <input type="tel" name="phone" required placeholder="+254 712 345 678">
                     </div>
                     <div class="field">
                         <label>Center</label>
@@ -217,13 +224,13 @@
             <div class="card">
                 <h2 class="card-title">Recent onboardings</h2>
                 <table class="data-table">
-                    <thead><tr><th>Name</th><th>Email</th><th>Center</th><th>Moodle</th><th>Added</th></tr></thead>
-                    <tbody id="onboard-list"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+                    <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Center</th><th>Moodle</th><th>Added</th></tr></thead>
+                    <tbody id="onboard-list"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
                 </table>
             </div>
         </section>
 
-        <!-- PROGRESS -->
+
         <section id="view-progress" class="view">
             <header class="view-header">
                 <div>
@@ -293,7 +300,7 @@
             </div>
         </section>
 
-        <!-- REPORTS -->
+
         <section id="view-reports" class="view">
             <header class="view-header">
                 <div>
@@ -363,7 +370,7 @@
             </div>
         </section>
 
-        <!-- REMINDERS -->
+
         <section id="view-whatsapp" class="view">
             <header class="view-header">
                 <div>
@@ -419,7 +426,7 @@
                                 <option value="">— All Centers —</option>
                             </select>
                         </div>
-                        <button onclick="loadUpcomingSessions()" class="btn-secondary"> Refresh</button>
+                        <button onclick="loadUpcomingSessions()" class="btn-secondary">🔄 Refresh</button>
                     </div>
                 </div>
                 <table class="data-table">
@@ -440,11 +447,127 @@
                 </table>
             </div>
         </section>
+
+
+        <section id="view-overview" class="view">
+            <header class="view-header">
+                <div>
+                    <h1>Center Overview</h1>
+                    <p class="lede">Complete view of center metrics, enrollments, and recent reports.</p>
+                </div>
+            </header>
+
+            <div class="card">
+                <div class="filter-row">
+                    <div class="field">
+                        <label>Select Center</label>
+                        <select id="overview-center-select" onchange="loadCenterOverview()"></select>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="overview-student-count">0</div>
+                    <div class="stat-label">Total Students Enrolled</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="overview-course-count">0</div>
+                    <div class="stat-label">Courses Offered</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="overview-attendance-rate">0%</div>
+                    <div class="stat-label">Avg Attendance Rate</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="overview-completion-rate">0%</div>
+                    <div class="stat-label">Avg Completion Rate</div>
+                </div>
+            </div>
+
+
+            <div class="card">
+                <h2 class="card-title">Courses Offered</h2>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Course Name</th>
+                            <th>Students Enrolled</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="overview-courses-list">
+                        <tr><td colspan="3" class="empty">Select a center to view courses.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+
+            <div class="card">
+                <h2 class="card-title">Recent Session Reports (Last 7 Days)</h2>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Session</th>
+                            <th>Course</th>
+                            <th>Date</th>
+                            <th>Outcome</th>
+                            <th>Center Condition</th>
+                            <th>Issues</th>
+                            <th>Attendees</th>
+                        </tr>
+                    </thead>
+                    <tbody id="overview-reports-list">
+                        <tr><td colspan="7" class="empty">Select a center to view reports.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+
+            <div class="card">
+                <h2 class="card-title">Learning Progress Summary</h2>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Active Courses</th>
+                            <th>Avg Completion</th>
+                            <th>Last Activity</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="overview-progress-list">
+                        <tr><td colspan="5" class="empty">Select a center to view progress.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+
+            <div class="card">
+                <h2 class="card-title">Attendance Trends (Last 30 Days)</h2>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Course</th>
+                            <th>Total Sessions</th>
+                            <th>Present</th>
+                            <th>Absent</th>
+                            <th>Excused</th>
+                            <th>Attendance Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody id="overview-attendance-list">
+                        <tr><td colspan="6" class="empty">Select a center to view attendance trends.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </main>
 
     <div id="toast-container"></div>
 
-    <!-- Attendance Details Modal -->
+
     <div id="attendance-modal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -492,6 +615,7 @@
     <script src="js/reports.js"></script>
     <script src="js/progress.js"></script>
     <script src="js/reminders.js"></script>
+    <script src="js/overview.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

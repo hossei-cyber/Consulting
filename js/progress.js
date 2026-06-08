@@ -36,7 +36,7 @@ async function loadProgressData() {
     const centerId = document.getElementById('progress-center')?.value;
     const courseId = document.getElementById('progress-course')?.value;
 
-    // Build query
+
     let query = supabaseClient
         .from('students')
         .select(`
@@ -108,7 +108,7 @@ async function loadProgressData() {
         }
     }
 
-    // Combine data
+
     const combinedData = [];
 
     students.forEach(student => {
@@ -121,7 +121,7 @@ async function loadProgressData() {
                 p.student_id === student.id && p.course_id === enrollment.course_id
             );
 
-            // Filter attendance to THIS course only using the session-course map
+
             const studentAttendance = attendanceData?.filter(a => 
                 a.student_id === student.id && 
                 sessionCourseMap[a.schedule_id] === enrollment.course_id

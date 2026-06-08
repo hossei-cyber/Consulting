@@ -1,5 +1,3 @@
-// Email Reminders Module
-
 async function initReminders() {
     loadReminderSettings();
     await loadCenterFilter();
@@ -7,7 +5,6 @@ async function initReminders() {
 }
 
 function loadReminderSettings() {
-    // Load settings from localStorage
     const enabled = localStorage.getItem('remind_enabled') !== 'false';
     const hours = localStorage.getItem('remind_hours') || '24';
     const students = localStorage.getItem('remind_students') !== 'false';
@@ -51,7 +48,7 @@ async function loadUpcomingSessions() {
     const startDate = new Date().toISOString();
     const endDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-    // Get sessions
+
     const { data: sessions, error } = await supabaseClient
         .from('schedule')
         .select(`
@@ -74,7 +71,7 @@ async function loadUpcomingSessions() {
         return;
     }
 
-    // Filter by selected center if any
+
     let filteredSessions = sessions;
     if (selectedCenterId) {
         filteredSessions = sessions.filter(session => 
@@ -87,7 +84,7 @@ async function loadUpcomingSessions() {
         return;
     }
 
-    // Get student counts
+
     const sessionIds = filteredSessions.map(s => s.id);
     const { data: enrollmentCounts } = await supabaseClient
         .from('schedule_centers')
@@ -104,12 +101,12 @@ async function loadUpcomingSessions() {
         }
     }
 
-    // Get student counts per center
+
     const studentCounts = {};
     for (const sessionId in countsMap) {
         const centerIds = countsMap[sessionId];
         
-        // If filtering by center, only count students in that center
+
         const relevantCenterIds = selectedCenterId 
             ? centerIds.filter(id => id === selectedCenterId)
             : centerIds;
@@ -136,7 +133,7 @@ async function loadUpcomingSessions() {
 
         const sessionCenters = session.schedule_centers || [];
         
-        // Filter centers if a specific center is selected
+
         const displayCenters = selectedCenterId
             ? sessionCenters.filter(sc => sc.center_id === selectedCenterId)
             : sessionCenters;
@@ -144,18 +141,18 @@ async function loadUpcomingSessions() {
         const centersText = displayCenters.map(sc => sc.centers?.name).join(', ') || '—';
         const studentCount = studentCounts[session.id] || 0;
 
-        // Calculate reminder status
+
         const now = new Date();
         const hoursUntil = (date - now) / (1000 * 60 * 60);
         const reminderHours = parseInt(localStorage.getItem('remind_hours') || '24');
         const globalEnabled = localStorage.getItem('remind_enabled') !== 'false';
         const isPast = hoursUntil < 0;
 
-        // Check if reminder is enabled for this session (per-session toggle)
+
         const sessionReminderKey = `remind_session_${session.id}`;
         const sessionReminderEnabled = localStorage.getItem(sessionReminderKey) !== 'false';
 
-        // Status badge
+
         let statusBadge;
         if (!globalEnabled) {
             statusBadge = '<span class="badge">Global: Off</span>';
@@ -169,7 +166,7 @@ async function loadUpcomingSessions() {
             statusBadge = '<span class="badge badge-warn">⏳ Scheduled</span>';
         }
 
-        // Toggle checkbox
+
         const toggleCheckbox = `
             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                 <input type="checkbox" 
@@ -201,7 +198,7 @@ function toggleSessionReminder(sessionId) {
     
     localStorage.setItem(sessionReminderKey, checkbox.checked);
     
-    // Reload the table to update status badges
+
     loadUpcomingSessions();
     
     toast(

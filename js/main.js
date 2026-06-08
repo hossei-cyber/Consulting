@@ -5,6 +5,9 @@ async function init() {
     await fetchCourses();
 
 
+    await initReminders();
+    await initOverview();
+
     const onboardForm = document.getElementById('onboard-form');
     if (onboardForm) onboardForm.addEventListener('submit', onboardStudent);
 }

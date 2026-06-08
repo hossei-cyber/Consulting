@@ -39,7 +39,7 @@ async function handleCenterChange(select) {
         return;
     }
 
-    // Load sessions for this center (past 30 days to future 30 days)
+
     const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const endDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -71,7 +71,7 @@ async function handleCenterChange(select) {
         return;
     }
 
-    // Separate sessions into categories
+
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const tomorrow = new Date(today);
@@ -86,21 +86,21 @@ async function handleCenterChange(select) {
         const sessionEndTime = new Date(sessionDate.getTime() + (session.duration_min || 0) * 60000);
         const sessionDay = new Date(sessionDate.getFullYear(), sessionDate.getMonth(), sessionDate.getDate());
         
-        // Today's sessions (including those not finished yet)
+
         if (sessionDay.getTime() === today.getTime()) {
             todaySessions.push(session);
         } 
-        // Future sessions
+
         else if (sessionDate > now) {
             upcomingSessions.push(session);
         } 
-        // Past sessions
+
         else {
             pastSessions.push(session);
         }
     });
 
-    // Helper function to create option element
+
     function createSessionOption(session) {
         const date = new Date(session.date_and_time);
         const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -115,7 +115,7 @@ async function handleCenterChange(select) {
         return option;
     }
 
-    // Render sessions in organized groups
+
     if (todaySessions.length > 0) {
         const todayGroup = document.createElement('optgroup');
         todayGroup.label = ' Today';
@@ -127,7 +127,7 @@ async function handleCenterChange(select) {
 
     if (upcomingSessions.length > 0) {
         const upcomingGroup = document.createElement('optgroup');
-        upcomingGroup.label = ' Upcoming';
+        upcomingGroup.label = '📆 Upcoming';
         upcomingSessions.forEach(session => {
             upcomingGroup.appendChild(createSessionOption(session));
         });
@@ -137,7 +137,7 @@ async function handleCenterChange(select) {
     if (pastSessions.length > 0) {
         const pastGroup = document.createElement('optgroup');
         pastGroup.label = ' Past Sessions';
-        // Reverse order - most recent past sessions first
+
         pastSessions.reverse().forEach(session => {
             pastGroup.appendChild(createSessionOption(session));
         });
@@ -146,7 +146,7 @@ async function handleCenterChange(select) {
 
     await fetchStudents(centerId);
     
-    // Also render the session overview
+
     await renderSessionOverview();
 }
 
@@ -191,7 +191,7 @@ async function loadAttendanceForSession() {
 
     currentSession = JSON.parse(selectedOption.dataset.sessionData);
     
-    // Display session details
+
     const date = new Date(currentSession.date_and_time);
     document.getElementById('detail-topic').textContent = currentSession.lecture_topic;
     document.getElementById('detail-datetime').textContent = date.toLocaleString('en-US', { 
@@ -201,10 +201,10 @@ async function loadAttendanceForSession() {
     document.getElementById('session-info').textContent = currentSession.lecture_topic;
     document.getElementById('session-details').style.display = 'block';
 
-    // Reset all buttons
+
     resetAllButtons();
 
-    // Load attendance for this session
+
     const { data: records } = await supabaseClient
         .from('attendance')
         .select('student_id, status')
@@ -265,6 +265,7 @@ async function onboardStudent(e) {
     const form = e.target;
     const fullName = form.full_name.value.trim();
     const email = form.email.value.trim();
+    const phone = form.phone.value.trim();
     const centerId = form.center_id.value;
     
     const selectedCourses = Array.from(document.querySelectorAll('.course-check:checked')).map(cb => ({
@@ -272,8 +273,8 @@ async function onboardStudent(e) {
         moodle_course_id: parseInt(cb.dataset.moodleId, 10)
     }));
 
-    if (!fullName || !email || !centerId) {
-        return toast("Name, email, and center are required.", "error");
+    if (!fullName || !phone || !centerId) {
+        return toast("Name, phone number, and center are required.", "error");
     }
 
     const submitBtn = form.querySelector('button[type=submit]');
@@ -283,7 +284,8 @@ async function onboardStudent(e) {
     try {
         const { data: newStudent, error } = await supabaseClient.from('students').insert([{
             full_name: fullName,
-            email,
+            email: email || null,
+            phone: phone,
             center_id: centerId,
             moodle_id: null,
             status: 'Active',
@@ -321,14 +323,14 @@ async function onboardStudent(e) {
 async function loadOnboardingList() {
     const { data, error } = await supabaseClient
         .from('students')
-        .select('full_name, email, status, moodle_id, created_at, centers(name)')
+        .select('full_name, phone, email, status, moodle_id, created_at, centers(name)')
         .order('created_at', { ascending: false })
         .limit(20);
 
     const tbody = document.getElementById('onboard-list');
     if (!tbody) return;
     if (error || !data || data.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="empty">No students yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="empty">No students yet.</td></tr>`;
         return;
     }
     tbody.innerHTML = data.map(s => {
@@ -343,7 +345,8 @@ async function loadOnboardingList() {
         return `
         <tr>
             <td>${s.full_name}</td>
-            <td class="muted">${s.email}</td>
+            <td class="muted">${s.phone || '—'}</td>
+            <td class="muted">${s.email || '—'}</td>
             <td>${s.centers?.name || '—'}</td>
             <td>${statusBadge}</td>
             <td class="muted">${new Date(s.created_at).toLocaleDateString()}</td>
@@ -399,7 +402,7 @@ async function renderSessionOverview() {
     const startDate = new Date(Date.now() - timeframeDays * 24 * 60 * 60 * 1000).toISOString();
     const endDate = new Date().toISOString();
 
-    // Get sessions for this center
+
     const { data: centerSessions } = await supabaseClient
         .from('schedule_centers')
         .select('schedule_id')
@@ -427,7 +430,7 @@ async function renderSessionOverview() {
         return;
     }
 
-    // Get attendance for these sessions
+
     const { data: attendanceRecords } = await supabaseClient
         .from('attendance')
         .select('schedule_id, status, student_id')
@@ -487,12 +490,15 @@ async function renderSessionOverview() {
 }
 
 async function showSessionAttendanceDetails(sessionId, sessionTitle, sessionDateTime) {
+
     document.getElementById('attendance-modal').classList.add('active');
     
+
     document.getElementById('modal-session-title').textContent = sessionTitle;
     document.getElementById('modal-session-info').innerHTML = `
         <strong>Date & Time:</strong> ${sessionDateTime}
     `;
+
 
     const { data: attendanceRecords } = await supabaseClient
         .from('attendance')
