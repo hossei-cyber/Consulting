@@ -1,8 +1,216 @@
 async function initReminders() {
     loadReminderSettings();
     await loadCenterFilter();
+    await loadCenterRemindersStatus();
     loadUpcomingSessions();
 }
+
+// ============================================
+// CENTER-LEVEL REMINDERS MANAGEMENT
+// ============================================
+
+/**
+ * Load and display reminder status for all centers
+ */
+async function loadCenterRemindersStatus() {
+    const { data: centers, error: centersError } = await supabaseClient
+        .from('centers')
+        .select('id, name')
+        .order('name');
+
+    if (centersError || !centers) {
+        console.error('Error fetching centers:', centersError);
+        const tbody = document.getElementById('center-reminders-list');
+        if (tbody) tbody.innerHTML = '<tr><td colspan="4">Error loading centers</td></tr>';
+        return;
+    }
+
+    // Get reminder settings for all centers
+    const { data: reminders } = await supabaseClient
+        .from('center_reminders')
+        .select('center_id, reminders_enabled');
+
+    const reminderMap = {};
+    if (reminders) {
+        reminders.forEach(r => {
+            reminderMap[r.center_id] = r.reminders_enabled;
+        });
+    }
+
+    const tbody = document.getElementById('center-reminders-list');
+    if (!tbody) return;
+
+    tbody.innerHTML = '';
+
+    const now = new Date();
+    const nextDay = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+
+    for (const center of centers) {
+        try {
+            const isEnabled = reminderMap[center.id] !== false;
+            
+            // Get sessions for this center in next 24 hours
+            const { data: scheduleLinks } = await supabaseClient
+                .from('schedule_centers')
+                .select('schedule_id')
+                .eq('center_id', center.id);
+
+            let upcomingCount = 0;
+
+            if (scheduleLinks) {
+                const scheduleIds = scheduleLinks.map(s => s.schedule_id);
+                
+                if (scheduleIds.length > 0) {
+                    const { data: schedules } = await supabaseClient
+                        .from('schedule')
+                        .select('id, date_and_time')
+                        .in('id', scheduleIds);
+
+                    if (schedules) {
+                        upcomingCount = schedules.filter(s => {
+                            const sessionTime = new Date(s.date_and_time);
+                            return sessionTime >= now && sessionTime <= nextDay;
+                        }).length;
+                    }
+                }
+            }
+
+            const statusBadge = isEnabled 
+                ? '<span class="badge badge-active">✓ Enabled</span>'
+                : '<span class="badge">✗ Disabled</span>';
+
+            const toggleBtn = isEnabled
+                ? `<button onclick="toggleCenterReminder('${center.id}', false)" class="btn-secondary">Turn OFF</button>`
+                : `<button onclick="toggleCenterReminder('${center.id}', true)" class="btn-secondary">Turn ON</button>`;
+
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${center.name}</strong></td>
+                    <td>${statusBadge}</td>
+                    <td>${upcomingCount} session(s)</td>
+                    <td>${toggleBtn}</td>
+                </tr>
+            `;
+        } catch (error) {
+            console.error(`Error processing center ${center.id}:`, error);
+        }
+    }
+}
+
+/**
+ * Toggle reminders for a specific center
+ */
+async function toggleCenterReminder(centerId, enabled) {
+    try {
+        const { data: existing } = await supabaseClient
+            .from('center_reminders')
+            .select('id')
+            .eq('center_id', centerId)
+            .single();
+
+        let error;
+
+        if (existing) {
+            const result = await supabaseClient
+                .from('center_reminders')
+                .update({ 
+                    reminders_enabled: enabled,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('center_id', centerId);
+            error = result.error;
+        } else {
+            const result = await supabaseClient
+                .from('center_reminders')
+                .insert([{
+                    center_id: centerId,
+                    reminders_enabled: enabled
+                }]);
+            error = result.error;
+        }
+
+        if (error) {
+            toast('Error updating reminder status: ' + error.message, 'error');
+            return;
+        }
+
+        await loadCenterRemindersStatus();
+        const status = enabled ? 'enabled' : 'disabled';
+        toast(`✓ Reminders ${status}`, 'success');
+        
+    } catch (error) {
+        console.error('Error toggling reminder:', error);
+        toast('Error updating reminder status', 'error');
+    }
+}
+
+/**
+ * Toggle reminders for ALL centers
+ */
+async function toggleAllCenterReminders(enabled) {
+    try {
+        const action = enabled ? 'enable reminders for ALL centers' : 'disable reminders for ALL centers';
+        if (!confirm(`Are you sure you want to ${action}?`)) return;
+
+        const { data: centers } = await supabaseClient
+            .from('centers')
+            .select('id');
+
+        if (!centers) {
+            toast('Error fetching centers', 'error');
+            return;
+        }
+
+        let successCount = 0;
+        let errorCount = 0;
+
+        for (const center of centers) {
+            const { data: existing } = await supabaseClient
+                .from('center_reminders')
+                .select('id')
+                .eq('center_id', center.id)
+                .single();
+
+            let result;
+            
+            if (existing) {
+                result = await supabaseClient
+                    .from('center_reminders')
+                    .update({ 
+                        reminders_enabled: enabled,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('center_id', center.id);
+            } else {
+                result = await supabaseClient
+                    .from('center_reminders')
+                    .insert([{
+                        center_id: center.id,
+                        reminders_enabled: enabled
+                    }]);
+            }
+
+            if (result.error) {
+                errorCount++;
+                console.error(`Error updating center ${center.id}:`, result.error);
+            } else {
+                successCount++;
+            }
+        }
+
+        await loadCenterRemindersStatus();
+        
+        const status = enabled ? 'enabled' : 'disabled';
+        const msg = `✓ Reminders ${status} for ${successCount} center(s)${errorCount > 0 ? ` (${errorCount} errors)` : ''}`;
+        toast(msg, errorCount > 0 ? 'warn' : 'success');
+        
+    } catch (error) {
+        console.error('Error in toggleAllCenterReminders:', error);
+        toast('Error updating reminders', 'error');
+    }
+}
+
+
 
 function loadReminderSettings() {
     const enabled = localStorage.getItem('remind_enabled') !== 'false';
@@ -10,10 +218,6 @@ function loadReminderSettings() {
     const students = localStorage.getItem('remind_students') !== 'false';
     const teachers = localStorage.getItem('remind_teachers') === 'true';
 
-    document.getElementById('remind-enabled').checked = enabled;
-    document.getElementById('remind-hours').value = hours;
-    document.getElementById('remind-students').checked = students;
-    document.getElementById('remind-teachers').checked = teachers;
 }
 
 function saveReminderSettings() {
@@ -45,9 +249,8 @@ async function loadCenterFilter() {
 
 async function loadUpcomingSessions() {
     const selectedCenterId = document.getElementById('reminder-center-filter')?.value;
-    const startDate = new Date().toISOString();
-    const endDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-
+    const now = new Date().toISOString();
+    const nextDay = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(); 
 
     const { data: sessions, error } = await supabaseClient
         .from('schedule')
@@ -59,17 +262,18 @@ async function loadUpcomingSessions() {
             courses(course_name),
             schedule_centers(center_id, centers(name))
         `)
-        .gte('date_and_time', startDate)
-        .lte('date_and_time', endDate)
+        .gte('date_and_time', now)
+        .lte('date_and_time', nextDay) 
         .order('date_and_time', { ascending: true });
 
     const tbody = document.getElementById('reminders-list');
     if (!tbody) return;
 
     if (error || !sessions || sessions.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="empty">No upcoming sessions in the next 7 days.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">No upcoming sessions in the next 24 hours.</td></tr>';  // ← Updated message
         return;
     }
+
 
 
     let filteredSessions = sessions;

@@ -38,8 +38,8 @@
             <button onclick="showView('view-reports')" id="nav-reports">
                 <span class="nav-dot"></span> Session Reports
             </button>
-            <button onclick="showView('view-whatsapp')" id="nav-whatsapp">
-                <span class="nav-dot"></span> Reminders
+            <button onclick="showView('view-center-reminders')" id="nav-center-reminders">
+                <span class="nav-dot"></span>  Center Reminders
             </button>
         </nav>
         <div class="sidebar-footer">
@@ -48,7 +48,6 @@
     </aside>
 
     <main class="content">
-
 
         <section id="view-attendance" class="view active">
             <header class="view-header">
@@ -133,7 +132,6 @@
             </div>
         </section>
 
-
         <section id="view-schedule" class="view">
             <header class="view-header">
                 <div>
@@ -179,7 +177,6 @@
                 </button>
             </div>
         </section>
-
 
         <section id="view-onboarding" class="view">
             <header class="view-header">
@@ -229,7 +226,6 @@
                 </table>
             </div>
         </section>
-
 
         <section id="view-progress" class="view">
             <header class="view-header">
@@ -300,7 +296,6 @@
             </div>
         </section>
 
-
         <section id="view-reports" class="view">
             <header class="view-header">
                 <div>
@@ -370,84 +365,56 @@
             </div>
         </section>
 
-
-        <section id="view-whatsapp" class="view">
+        <section id="view-center-reminders" class="view">
             <header class="view-header">
                 <div>
-                    <h1>Email Reminders</h1>
-                    <p class="lede">Automated session reminders sent to students and teachers.</p>
+                    <h1> Center Reminders Management</h1>
+                    <p class="lede">Control which centers have automated reminders enabled.</p>
                 </div>
             </header>
 
             <div class="card">
-                <h2 class="card-title">Reminder Settings</h2>
-                <div class="form-grid">
-                    <div class="field">
-                        <label>
-                            <input type="checkbox" id="remind-enabled" onchange="saveReminderSettings()" checked>
-                            Enable automated reminders
-                        </label>
-                    </div>
-                    <div class="field">
-                        <label>Send reminders</label>
-                        <select id="remind-hours" onchange="saveReminderSettings()">
-                            <option value="2">2 hours before</option>
-                            <option value="4">4 hours before</option>
-                            <option value="12">12 hours before</option>
-                            <option value="24" selected>24 hours before</option>
-                            <option value="48">48 hours before</option>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label>
-                            <input type="checkbox" id="remind-students" onchange="saveReminderSettings()" checked>
-                            Send to students
-                        </label>
-                    </div>
-                    <div class="field">
-                        <label>
-                            <input type="checkbox" id="remind-teachers" onchange="saveReminderSettings()" checked>
-                            Send to teachers (optional)
-                        </label>
-                    </div>
+                <div class="card-header">
+                    <h2 class="card-title">Master Controls</h2>
                 </div>
-                <p class="muted" style="margin-top: 12px;">
-                    <strong>Note:</strong> The Make.com scenario runs daily at 8 AM to send reminders for upcoming sessions.
-                </p>
+                <div style="display: flex; gap: 12px; margin-top: 16px;">
+                    <button onclick="toggleAllCenterReminders(true)" onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'" style="background: #10b981; color: white; padding: 12px 24px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 14px; transition: all 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        ✓ Turn All ON
+                    </button>
+                    <button onclick="toggleAllCenterReminders(false)" onmouseover="this.style.background='#dc2626'" onmouseout="this.style.background='#ef4444'" style="background: #ef4444; color: white; padding: 12px 24px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 14px; transition: all 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        ✗ Turn All OFF
+                    </button>
+                </div>
+                <p class="muted" style="margin-top: 12px;">Enable or disable reminder notifications for all centers at once.</p>
             </div>
 
             <div class="card">
-                <div class="card-header">
-                    <h2 class="card-title">Upcoming Sessions (Next 7 Days)</h2>
-                    <div style="display: flex; gap: 12px; align-items: center;">
-                        <div class="field" style="margin: 0; min-width: 250px;">
-                            <label>Filter by Center</label>
-                            <select id="reminder-center-filter" onchange="loadUpcomingSessions()">
-                                <option value="">— All Centers —</option>
-                            </select>
-                        </div>
-                        <button onclick="loadUpcomingSessions()" class="btn-secondary">🔄 Refresh</button>
-                    </div>
-                </div>
+                <h2 class="card-title">Center Reminder Status</h2>
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th>Session</th>
-                            <th>Course</th>
-                            <th>Date & Time</th>
-                            <th>Centers</th>
-                            <th>Students</th>
-                            <th>Send Reminder</th>
-                            <th>Status</th>
+                            <th>Center Name</th>
+                            <th>Reminders Status</th>
+                            <th>Sessions (Next 24h)</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
-                    <tbody id="reminders-list">
-                        <tr><td colspan="7" class="empty">Loading...</td></tr>
+                    <tbody id="center-reminders-list">
+                        <tr><td colspan="4" class="empty">Loading...</td></tr>
                     </tbody>
                 </table>
             </div>
-        </section>
 
+            <div class="card" style="background: var(--accent-soft); border-left: 4px solid var(--blue);">
+                <h3 style="margin-top: 0;"> How It Works</h3>
+                <ul style="margin: 12px 0; padding-left: 20px;">
+                    <li>Enable reminders for a center to send notifications for all its sessions in the next 24 hours</li>
+                    <li>Only active students in that center will receive reminders</li>
+                    <li>Make.com integration syncs with your email service</li>
+                    <li>Master toggle controls all centers at once</li>
+                </ul>
+            </div>
+        </section>
 
         <section id="view-overview" class="view">
             <header class="view-header">
@@ -465,7 +432,6 @@
                     </div>
                 </div>
             </div>
-
 
             <div class="stats-grid">
                 <div class="stat-card">
@@ -486,7 +452,6 @@
                 </div>
             </div>
 
-
             <div class="card">
                 <h2 class="card-title">Courses Offered</h2>
                 <table class="data-table">
@@ -502,7 +467,6 @@
                     </tbody>
                 </table>
             </div>
-
 
             <div class="card">
                 <h2 class="card-title">Recent Session Reports (Last 7 Days)</h2>
@@ -524,7 +488,6 @@
                 </table>
             </div>
 
-
             <div class="card">
                 <h2 class="card-title">Learning Progress Summary</h2>
                 <table class="data-table">
@@ -542,7 +505,6 @@
                     </tbody>
                 </table>
             </div>
-
 
             <div class="card">
                 <h2 class="card-title">Attendance Trends (Last 30 Days)</h2>
@@ -566,7 +528,6 @@
     </main>
 
     <div id="toast-container"></div>
-
 
     <div id="attendance-modal" class="modal">
         <div class="modal-content">
